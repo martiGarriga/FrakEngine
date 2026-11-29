@@ -206,7 +206,8 @@ void D3D12Module::render()
 	commandList->ResourceBarrier(1, &barrierToTarget);
 
 	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(rtvHeap->GetCPUDescriptorHandleForHeapStart(), currentIndex, rtvDescriptorSize);
-	const float clearColor[] = { 0.05f, 0.05f, 0.05f, 1.0f }; // RGBA
+	commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+	const float clearColor[] = { 0.1f, 0.1f, 0.1f, 1.0f }; // RGBA
 	commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 
 	renderExercise();
@@ -236,11 +237,8 @@ void D3D12Module::render()
 
 void D3D12Module::postRender()
 {
-	/*++fenceValue;
-	HRESULT hr = commandQueue->Signal(fence.Get(), fenceValue);*/
-
 	commandQueue->Signal(fence.Get(), ++fenceValue);
-	currentIndex = swapChain->GetCurrentBackBufferIndex();
+
 	_fenceValues[currentIndex] = fenceValue;
 }
 
