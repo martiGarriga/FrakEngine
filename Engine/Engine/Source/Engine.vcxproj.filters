@@ -22,6 +22,7 @@
     <ClCompile Include="D3D12Module.cpp" />
     <ClCompile Include="Exercise2.cpp" />
     <ClCompile Include="ModuleResources.cpp" />
+    <ClCompile Include="Exercise3.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3rdParty\imgui-1.89.8\backends\imgui_impl_win32.h" />
@@ -50,6 +51,7 @@
     <ClInclude Include="D3D12Module.h" />
     <ClInclude Include="Exercise2.h" />
     <ClInclude Include="ModuleResources.h" />
+    <ClInclude Include="Exercise3.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Engine.rc" />

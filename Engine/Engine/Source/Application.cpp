@@ -2,13 +2,15 @@
 #include "Application.h"
 #include "D3D12Module.h"
 #include "Exercise2.h"
+#include "Exercise3.h"
 #include "ModuleInput.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
-    Exercise2* exercise2 = new Exercise2((HWND)hWnd);
-    modules.push_back(exercise2);
+    
+    modules.push_back(new Exercise2((HWND)hWnd)); 
+    modules.push_back(new Exercise3((HWND)hWnd));
     modules.push_back(new ModuleInput((HWND)hWnd)); 
 }
 
