@@ -1,5 +1,7 @@
 #pragma once
+#include <memory>
 #include "D3D12Module.h"
+#include "DebugDrawPass.h"
 
 class Exercise3 : public D3D12Module
 {
@@ -18,4 +20,7 @@ private:
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView;
     ComPtr<ID3D12RootSignature> rootSignature;
+    ComPtr<ID3D12PipelineState> pipelineState; 
+
+    std::unique_ptr<DebugDrawPass> debugDraw;
 };

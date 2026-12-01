@@ -1,5 +1,6 @@
 #include "Globals.h"
 #include "Exercise3.h"
+#include "ReadData.h"
 
 Exercise3::Exercise3(HWND hwnd)
     : D3D12Module(hwnd)
@@ -57,9 +58,134 @@ bool Exercise3::init()
         IID_PPV_ARGS(&rootSignature)
     );
 
+    auto dataVS = DX::ReadData(L"Exercise3VS.cso");
+    auto dataPS = DX::ReadData(L"Exercise2PS.cso");
+
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
+
+    psoDesc.pRootSignature = rootSignature.Get();
+
+    psoDesc.VS = { dataVS.data(), dataVS.size() };
+    psoDesc.PS = { dataPS.data(), dataPS.size() };
+
+    D3D12_INPUT_ELEMENT_DESC layout[] =
+    {
+        {
+            "MY_POSITION",
+            0,
+            DXGI_FORMAT_R32G32B32_FLOAT,
+            0,
+            0,
+            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
+            0
+        }
+    };
+
+    psoDesc.InputLayout = {layout,sizeof(layout) / sizeof(D3D12_INPUT_ELEMENT_DESC)};
+    psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+
+    psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    psoDesc.NumRenderTargets = 1;
+
+    psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+
+    psoDesc.SampleDesc = { 1, 0 };
+    psoDesc.SampleMask = 0xffffffff;
+
+    psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);   
+    psoDesc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+
+    psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+
+    bool createdPSO = SUCCEEDED(
+        getDevice()->CreateGraphicsPipelineState(
+            &psoDesc,
+            IID_PPV_ARGS(&pipelineState)
+        )
+    );
+
+    if (!createdPSO)
+    {
+        OutputDebugStringA(
+            "Failed to create Graphics Pipeline State\n"
+        );
+
+        return false;
+    }
+
+    debugDraw = std::make_unique<DebugDrawPass>( getDevice(), getCommandQueue());
+
     return true;
 }
 
 void Exercise3::renderExercise()
 {
+    // Model
+    Matrix model = Matrix::Identity;
+
+    // View
+    Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f),Vector3::Zero,Vector3::Up);
+
+    // Projection
+    UINT width, height;
+    getWindowSize(width, height);
+
+    float aspect = float(width) / float(height);
+    float fov = XM_PIDIV4;
+
+    Matrix proj = Matrix::CreatePerspectiveFieldOfView(fov,aspect,0.1f,1000.0f);
+
+    dd::xzSquareGrid(-10.0f,10.0f,0.0f,1.0f,dd::colors::LightGray);
+
+    dd::axisTriad(ddConvert(Matrix::Identity),0.1f,1.0f);
+
+    debugDraw->record(getCommandList(),width,height,view,proj);
+
+    // MVP
+    Matrix mvp = (model * view * proj).Transpose();
+
+    // Root Signature
+    getCommandList()->SetGraphicsRootSignature(rootSignature.Get());
+
+    // Root Constants
+    getCommandList()->SetGraphicsRoot32BitConstants(0,sizeof(Matrix) / sizeof(UINT32),&mvp,0);
+
+    // Pipeline State
+    getCommandList()->SetPipelineState(pipelineState.Get());
+
+    // Vertex Buffer
+    getCommandList()->IASetVertexBuffers(0,1,&vertexBufferView);
+
+    // Primitive Topology
+    getCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    D3D12_VERTEX_BUFFER_VIEW vb = vertexBufferView;
+    // Draw
+    getCommandList()->DrawInstanced(3,1,0,0);
+
+    // Debug Draw - Grid
+    dd::xzSquareGrid(
+        -10.0f,
+        10.0f,
+        0.0f,
+        1.0f,
+        dd::colors::LightGray
+    );
+
+    // Debug Draw - Axis
+    dd::axisTriad(
+        ddConvert(Matrix::Identity),
+        0.1f,
+        1.0f
+    );
+
+    // Debug Draw - Record
+    debugDraw->record(
+        getCommandList(),
+        width,
+        height,
+        view,
+        proj
+    );
 }

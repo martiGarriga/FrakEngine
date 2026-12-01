@@ -9,7 +9,7 @@
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     
-    modules.push_back(new Exercise2((HWND)hWnd)); 
+    //modules.push_back(new Exercise2((HWND)hWnd)); 
     modules.push_back(new Exercise3((HWND)hWnd));
     modules.push_back(new ModuleInput((HWND)hWnd)); 
 }

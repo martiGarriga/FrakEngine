@@ -119,6 +119,76 @@ bool D3D12Module::init()
 		device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvCPUHandle);
 	}
 
+	// CONFIGURING DESCRIPTOR HEAP FOR DEPTH STENCIL VIEWS (DSV)
+	D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};
+	dsvHeapDesc.NumDescriptors = 1;
+	dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+	dsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+	// CREATING DESCRIPTOR HEAP FOR DSVs
+	HRESULT hrDSVHeap = device->CreateDescriptorHeap(
+		&dsvHeapDesc,
+		IID_PPV_ARGS(&dsvHeap)
+	);
+
+	if (FAILED(hrDSVHeap))
+	{
+		LOG("Failed to create DSV descriptor heap. HRESULT: 0x%08X",
+			static_cast<unsigned int>(hrDSVHeap));
+		return false;
+	}
+
+	// GETTING DSV DESCRIPTOR SIZE
+	dsvDescriptorSize = device->GetDescriptorHandleIncrementSize(
+		D3D12_DESCRIPTOR_HEAP_TYPE_DSV
+	);
+
+	// CONFIGURING DEPTH BUFFER RESOURCE
+	D3D12_RESOURCE_DESC depthBufferDesc =
+		CD3DX12_RESOURCE_DESC::Tex2D(
+			DXGI_FORMAT_D32_FLOAT,
+			swapChainDesc.Width,
+			swapChainDesc.Height,
+			1,
+			1,
+			1,
+			0,
+			D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL
+		);
+
+	// CONFIGURING DEPTH BUFFER CLEAR VALUE
+	D3D12_CLEAR_VALUE depthClearValue = {};
+	depthClearValue.Format = DXGI_FORMAT_D32_FLOAT;
+	depthClearValue.DepthStencil.Depth = 1.0f;
+	depthClearValue.DepthStencil.Stencil = 0;
+
+	// CREATING DEPTH BUFFER RESOURCE
+	HRESULT hrDepthBuffer = device->CreateCommittedResource(
+		&CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT),
+		D3D12_HEAP_FLAG_NONE,
+		&depthBufferDesc,
+		D3D12_RESOURCE_STATE_DEPTH_WRITE,
+		&depthClearValue,
+		IID_PPV_ARGS(&depthBuffer)
+	);
+
+	if (FAILED(hrDepthBuffer))
+	{
+		LOG("Failed to create Depth Buffer. HRESULT: 0x%08X",
+			static_cast<unsigned int>(hrDepthBuffer));
+		return false;
+	}
+
+	// CREATING DEPTH STENCIL VIEW
+	D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle =
+		dsvHeap->GetCPUDescriptorHandleForHeapStart();
+
+	device->CreateDepthStencilView(
+		depthBuffer.Get(),
+		nullptr,
+		dsvHandle
+	);
+
 	//CREATING COMMAND ALLOCATORS
 	for (UINT i = 0; i < bufferCount; ++i)
 	{
@@ -202,13 +272,46 @@ void D3D12Module::render()
 	currentIndex = swapChain->GetCurrentBackBufferIndex();
 	commandList->Reset(commandAllocators[currentIndex].Get(), nullptr);
 
+	// Viewport
+	UINT width, height;
+	getWindowSize(width, height);
+
+	D3D12_VIEWPORT viewport = {};
+	viewport.TopLeftX = 0.0f;
+	viewport.TopLeftY = 0.0f;
+	viewport.Width = static_cast<float>(width);
+	viewport.Height = static_cast<float>(height);
+	viewport.MinDepth = 0.0f;
+	viewport.MaxDepth = 1.0f;
+
+	commandList->RSSetViewports(1, &viewport);
+
+	// Scissor Rect
+	D3D12_RECT scissorRect = {};
+	scissorRect.left = 0;
+	scissorRect.top = 0;
+	scissorRect.right = static_cast<LONG>(width);
+	scissorRect.bottom = static_cast<LONG>(height);
+
+	commandList->RSSetScissorRects(1, &scissorRect);
+
 	auto barrierToTarget = CD3DX12_RESOURCE_BARRIER::Transition(backBuffers[currentIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	commandList->ResourceBarrier(1, &barrierToTarget);
 
 	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(rtvHeap->GetCPUDescriptorHandleForHeapStart(), currentIndex, rtvDescriptorSize);
-	commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+	D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = dsvHeap->GetCPUDescriptorHandleForHeapStart();
+	commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 	const float clearColor[] = { 0.1f, 0.1f, 0.1f, 1.0f }; // RGBA
 	commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+
+	commandList->ClearDepthStencilView(
+		dsvHandle,
+		D3D12_CLEAR_FLAG_DEPTH,
+		1.0f,
+		0,
+		0,
+		nullptr
+	);
 
 	renderExercise();
 	

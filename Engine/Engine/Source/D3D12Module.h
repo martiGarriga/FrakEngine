@@ -26,6 +26,11 @@ private:
 	ComPtr<ID3D12Resource> backBuffers[bufferCount];
 	ComPtr<ID3D12DescriptorHeap> rtvHeap;
 	UINT rtvDescriptorSize = 0; // Size of the RTV descriptor
+
+	ComPtr<ID3D12Resource> depthBuffer;
+	ComPtr<ID3D12DescriptorHeap> dsvHeap;
+	UINT dsvDescriptorSize = 0;
+
 	ComPtr<ID3D12Fence> fence;
 	UINT64 fenceValue = 0;
 	UINT64 _fenceValues[bufferCount] = { 0 }; // Array to hold fence values for each buffer
