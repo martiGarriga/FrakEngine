@@ -163,8 +163,11 @@ bool D3D12Module::init()
 	depthClearValue.DepthStencil.Stencil = 0;
 
 	// CREATING DEPTH BUFFER RESOURCE
+	// CONFIGURING DEPTH BUFFER HEAP PROPERTIES
+	CD3DX12_HEAP_PROPERTIES depthHeapProperties(D3D12_HEAP_TYPE_DEFAULT);
+
 	HRESULT hrDepthBuffer = device->CreateCommittedResource(
-		&CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT),
+		&depthHeapProperties,
 		D3D12_HEAP_FLAG_NONE,
 		&depthBufferDesc,
 		D3D12_RESOURCE_STATE_DEPTH_WRITE,

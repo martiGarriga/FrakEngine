@@ -29,8 +29,8 @@ bool Exercise3::init()
     vertexBufferView.SizeInBytes = sizeof(vertices);
     vertexBufferView.StrideInBytes = sizeof(Vertex);
 
-    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc;
-    CD3DX12_ROOT_PARAMETER rootParameters;
+    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
+    CD3DX12_ROOT_PARAMETER rootParameters = {};
 
     rootParameters.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
 
@@ -122,7 +122,8 @@ bool Exercise3::init()
 void Exercise3::renderExercise()
 {
     // Model
-    Matrix model = Matrix::Identity;
+    //Matrix model = Matrix::Identity;
+    Matrix model = Matrix::CreateTranslation(0.0f, 1.0f, 0.0f);
 
     // View
     Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f),Vector3::Zero,Vector3::Up);
@@ -136,9 +137,9 @@ void Exercise3::renderExercise()
 
     Matrix proj = Matrix::CreatePerspectiveFieldOfView(fov,aspect,0.1f,1000.0f);
 
-    dd::xzSquareGrid(-10.0f,10.0f,0.0f,1.0f,dd::colors::LightGray);
+    dd::xzSquareGrid(-10.0f,10.0f,0.0f,1.0f,dd::colors::LightGray,true);
 
-    dd::axisTriad(ddConvert(Matrix::Identity),0.1f,1.0f);
+    dd::axisTriad(ddConvert(Matrix::Identity),0.1f,1.0f,true);
 
     debugDraw->record(getCommandList(),width,height,view,proj);
 
@@ -165,27 +166,11 @@ void Exercise3::renderExercise()
     getCommandList()->DrawInstanced(3,1,0,0);
 
     // Debug Draw - Grid
-    dd::xzSquareGrid(
-        -10.0f,
-        10.0f,
-        0.0f,
-        1.0f,
-        dd::colors::LightGray
-    );
+    dd::xzSquareGrid(-10.0f,10.0f,0.0f,1.0f,dd::colors::LightGray);
 
     // Debug Draw - Axis
-    dd::axisTriad(
-        ddConvert(Matrix::Identity),
-        0.1f,
-        1.0f
-    );
+    dd::axisTriad(ddConvert(Matrix::Identity),0.1f,1.0f);
 
     // Debug Draw - Record
-    debugDraw->record(
-        getCommandList(),
-        width,
-        height,
-        view,
-        proj
-    );
+    debugDraw->record(getCommandList(),width,height,view,proj);
 }
