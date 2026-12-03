@@ -23,6 +23,7 @@
     <ClCompile Include="Exercise2.cpp" />
     <ClCompile Include="ModuleResources.cpp" />
     <ClCompile Include="Exercise3.cpp" />
+    <ClCompile Include="Exercise4.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3rdParty\imgui-1.89.8\backends\imgui_impl_win32.h" />
@@ -52,6 +53,7 @@
     <ClInclude Include="Exercise2.h" />
     <ClInclude Include="ModuleResources.h" />
     <ClInclude Include="Exercise3.h" />
+    <ClInclude Include="Exercise4.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Engine.rc" />
@@ -67,5 +69,6 @@
     <FxCompile Include="Exercise2VS.hlsl" />
     <FxCompile Include="Exercise2PS.hlsl" />
     <FxCompile Include="Exercise3VS.hlsl" />
+    <FxCompile Include="Exercise4VS.hlsl" />
   </ItemGroup>
 </Project>

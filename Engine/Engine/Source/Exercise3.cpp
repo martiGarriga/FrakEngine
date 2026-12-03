@@ -2,8 +2,7 @@
 #include "Exercise3.h"
 #include "ReadData.h"
 
-Exercise3::Exercise3(HWND hwnd)
-    : D3D12Module(hwnd)
+Exercise3::Exercise3(HWND hwnd) : D3D12Module(hwnd)
 {
 }
 
