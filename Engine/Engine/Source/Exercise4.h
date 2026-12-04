@@ -27,4 +27,5 @@ private:
     ComPtr<ID3D12PipelineState> pipelineState;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
+    ComPtr<ID3D12Resource> dogTexture;
 };

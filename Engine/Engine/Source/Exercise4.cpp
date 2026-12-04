@@ -61,7 +61,7 @@ bool Exercise4::init()
         IID_PPV_ARGS(&rootSignature)
     );
 
-    auto dataVS = DX::ReadData(L"Exercise3VS.cso");
+    auto dataVS = DX::ReadData(L"Exercise4VS.cso");
     auto dataPS = DX::ReadData(L"Exercise2PS.cso");
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
@@ -110,23 +110,43 @@ bool Exercise4::init()
 
     psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 
-    bool createdPSO = SUCCEEDED(
-        getDevice()->CreateGraphicsPipelineState(
-            &psoDesc,
-            IID_PPV_ARGS(&pipelineState)
-        )
-    );
+    /*bool createdPSO = SUCCEEDED(getDevice()->CreateGraphicsPipelineState(&psoDesc,IID_PPV_ARGS(&pipelineState)));
 
     if (!createdPSO)
     {
-        OutputDebugStringA(
-            "Failed to create Graphics Pipeline State\n"
-        );
+        OutputDebugStringA("Failed to create Graphics Pipeline State\n");
+        return false;
+    }*/
 
+    HRESULT hrPSO = getDevice()->CreateGraphicsPipelineState(
+        &psoDesc,
+        IID_PPV_ARGS(&pipelineState)
+    );
+
+    bool createdPSO = SUCCEEDED(hrPSO);
+
+    if (FAILED(hrPSO))
+    {
+        OutputDebugStringA("ERROR: Failed to create Graphics Pipeline State\n");
         return false;
     }
 
     debugDraw = std::make_unique<DebugDrawPass>(getDevice(), getCommandQueue());
+
+    // Load texture
+
+    ComPtr<ID3D12Resource> uploadBuffer;
+
+    beginResourceCommands();
+
+    if (!getResources().createTextureFromFile(L"..\\..\\Textures\\dog.dds",dogTexture,uploadBuffer))
+    {
+        return false;
+    }
+
+    executeResourceCommands();
+
+    uploadBuffer.Reset();
 
     return true;
 }

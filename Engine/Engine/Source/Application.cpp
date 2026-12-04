@@ -3,6 +3,7 @@
 #include "D3D12Module.h"
 #include "Exercise2.h"
 #include "Exercise3.h"
+#include "Exercise4.h"
 #include "ModuleInput.h"
 
 
@@ -10,7 +11,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     
     //modules.push_back(new Exercise2((HWND)hWnd)); 
-    modules.push_back(new Exercise3((HWND)hWnd));
+    //modules.push_back(new Exercise3((HWND)hWnd));
+    modules.push_back(new Exercise4((HWND)hWnd));
     modules.push_back(new ModuleInput((HWND)hWnd)); 
 }
 
