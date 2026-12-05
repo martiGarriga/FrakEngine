@@ -70,5 +70,6 @@
     <FxCompile Include="Exercise2PS.hlsl" />
     <FxCompile Include="Exercise3VS.hlsl" />
     <FxCompile Include="Exercise4VS.hlsl" />
+    <FxCompile Include="Exercise4PS.hlsl" />
   </ItemGroup>
 </Project>

@@ -8,7 +8,7 @@ public:
     void CreateUploadBuffer(UINT64 bufferSize,const void* cpuData,UINT64 dataSize,ComPtr<ID3D12Resource>& buffer);
     void CreateDefaultBuffer(UINT64 bufferSize,const void* cpuData,UINT64 dataSize,ComPtr<ID3D12Resource>& buffer);
     
-    bool createTextureFromFile(const wchar_t* filePath,ComPtr<ID3D12Resource>& textureResource,ComPtr<ID3D12Resource>& uploadBuffer);
+    bool CreateTextureFromFile(const wchar_t* filePath,ComPtr<ID3D12Resource>& textureResource,ComPtr<ID3D12Resource>& uploadBuffer);
 
 private:
     ID3D12Device* device = nullptr;

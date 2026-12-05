@@ -28,4 +28,13 @@ private:
 
     std::unique_ptr<DebugDrawPass> debugDraw;
     ComPtr<ID3D12Resource> dogTexture;
+
+    ComPtr<ID3D12DescriptorHeap> srvHeap;
+    UINT srvDescriptorSize = 0;
+
+    UINT samplerIndex = 0;
+
+private:
+
+    void setSamplerIndex(UINT index);
 };

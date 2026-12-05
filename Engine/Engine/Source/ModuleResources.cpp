@@ -61,7 +61,7 @@ void ModuleResources::CreateDefaultBuffer(UINT64 bufferSize,const void* cpuData,
 
 }
 
-bool ModuleResources::createTextureFromFile(const wchar_t* filePath,ComPtr<ID3D12Resource>& textureResource,ComPtr<ID3D12Resource>& uploadBuffer)
+bool ModuleResources::CreateTextureFromFile(const wchar_t* filePath,ComPtr<ID3D12Resource>& textureResource,ComPtr<ID3D12Resource>& uploadBuffer)
 {
     DirectX::ScratchImage image;
 

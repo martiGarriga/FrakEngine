@@ -33,15 +33,58 @@ bool Exercise4::init()
     vertexBufferView.StrideInBytes = sizeof(Vertex);
 
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    CD3DX12_ROOT_PARAMETER rootParameters = {};
+    CD3DX12_ROOT_PARAMETER rootParameters[3] = {};
 
-    rootParameters.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+    rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+
+    CD3DX12_DESCRIPTOR_RANGE descriptorRange = {};
+    descriptorRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV,1,0);
+
+    rootParameters[1].InitAsDescriptorTable(1,&descriptorRange,D3D12_SHADER_VISIBILITY_PIXEL);
+
+    rootParameters[2].InitAsConstants(1,1,0,D3D12_SHADER_VISIBILITY_PIXEL);
+
+    D3D12_STATIC_SAMPLER_DESC samplerDesc[4] = {};
+    samplerDesc[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+    samplerDesc[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+    samplerDesc[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+    samplerDesc[0].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+    samplerDesc[0].MipLODBias = 0.0f;
+    samplerDesc[0].MaxAnisotropy = 1;
+    samplerDesc[0].ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+    samplerDesc[0].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
+    samplerDesc[0].MinLOD = 0.0f;
+    samplerDesc[0].MaxLOD = D3D12_FLOAT32_MAX;
+    samplerDesc[0].ShaderRegister = 0;
+    samplerDesc[0].RegisterSpace = 0;
+    samplerDesc[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+    // Sampler 1: Clamp Bilinear
+    samplerDesc[1] = samplerDesc[0];
+    samplerDesc[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    samplerDesc[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    samplerDesc[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    samplerDesc[1].ShaderRegister = 1;
+
+
+    // Sampler 2: Wrap Point
+    samplerDesc[2] = samplerDesc[0];
+    samplerDesc[2].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+    samplerDesc[2].ShaderRegister = 2;
+
+
+    // Sampler 3: Clamp Point
+    samplerDesc[3] = samplerDesc[2];
+    samplerDesc[3].AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    samplerDesc[3].AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    samplerDesc[3].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    samplerDesc[3].ShaderRegister = 3;
 
     rootSignatureDesc.Init(
-        1,
-        &rootParameters,
-        0,
-        nullptr,
+        3,
+        rootParameters,
+        4,
+        samplerDesc,
         D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
     );
 
@@ -62,7 +105,7 @@ bool Exercise4::init()
     );
 
     auto dataVS = DX::ReadData(L"Exercise4VS.cso");
-    auto dataPS = DX::ReadData(L"Exercise2PS.cso");
+    auto dataPS = DX::ReadData(L"Exercise4PS.cso");
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
 
@@ -74,7 +117,7 @@ bool Exercise4::init()
     D3D12_INPUT_ELEMENT_DESC inputLayout[] =
     {
         {
-            "POSITION",
+            "MY_POSITION",
             0,
             DXGI_FORMAT_R32G32B32_FLOAT,
             0,
@@ -123,6 +166,11 @@ bool Exercise4::init()
         IID_PPV_ARGS(&pipelineState)
     );
 
+	if (FAILED(hrPSO))
+    {
+        OutputDebugStringA("Failed to create Graphics Pipeline State\n");
+    }
+
     bool createdPSO = SUCCEEDED(hrPSO);
 
     if (FAILED(hrPSO))
@@ -133,13 +181,29 @@ bool Exercise4::init()
 
     debugDraw = std::make_unique<DebugDrawPass>(getDevice(), getCommandQueue());
 
+    D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc = {};
+    srvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+    srvHeapDesc.NumDescriptors = 1;
+    srvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+
+    HRESULT hrHeap = getDevice()->CreateDescriptorHeap(&srvHeapDesc,IID_PPV_ARGS(&srvHeap));
+
+    if (FAILED(hrHeap))
+    {
+        OutputDebugStringA("Failed to create SRV Descriptor Heap\n");
+        return false;
+    }
+
+    srvDescriptorSize = getDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    D3D12_CPU_DESCRIPTOR_HANDLE srvHandle = srvHeap->GetCPUDescriptorHandleForHeapStart();
+
     // Load texture
 
     ComPtr<ID3D12Resource> uploadBuffer;
 
     beginResourceCommands();
 
-    if (!getResources().createTextureFromFile(L"..\\..\\Textures\\dog.dds",dogTexture,uploadBuffer))
+    if (!getResources().CreateTextureFromFile(L"Textures\\dog.dds",dogTexture,uploadBuffer))
     {
         return false;
     }
@@ -148,11 +212,22 @@ bool Exercise4::init()
 
     uploadBuffer.Reset();
 
+    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+    srvDesc.Format = dogTexture->GetDesc().Format;
+    srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+    srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+    srvDesc.Texture2D.MostDetailedMip = 0;
+    srvDesc.Texture2D.MipLevels = dogTexture->GetDesc().MipLevels;
+    srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
+
+    getDevice()->CreateShaderResourceView(dogTexture.Get(), &srvDesc, srvHandle);
+
     return true;
 }
 
 void Exercise4::renderExercise()
 {
+    setSamplerIndex(3);
     // Model
     //Matrix model = Matrix::Identity;
     Matrix model = Matrix::CreateTranslation(0.0f, 1.0f, 0.0f);
@@ -169,21 +244,30 @@ void Exercise4::renderExercise()
 
     Matrix proj = Matrix::CreatePerspectiveFieldOfView(fov, aspect, 0.1f, 1000.0f);
 
-    dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray, true);
-
-    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f, true);
-
-    debugDraw->record(getCommandList(), width, height, view, proj);
-
     // MVP
     Matrix mvp = (model * view * proj).Transpose();
 
     // Root Signature
     getCommandList()->SetGraphicsRootSignature(rootSignature.Get());
 
+    ID3D12DescriptorHeap* descriptorHeaps[] =
+    {
+        srvHeap.Get()
+    };
+
+    // Set Descriptor Heaps
+    getCommandList()->SetDescriptorHeaps(1, descriptorHeaps);
+
+    // Set SRV Descriptor Table
+    D3D12_GPU_DESCRIPTOR_HANDLE srvGpuHandle = srvHeap->GetGPUDescriptorHandleForHeapStart();
+    getCommandList()->SetGraphicsRootDescriptorTable(1, srvGpuHandle);
+
     // Root Constants
     getCommandList()->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
+    // Sampler Selection
+    getCommandList()->SetGraphicsRoot32BitConstants(2,1,&samplerIndex,0);
+  
     // Pipeline State
     getCommandList()->SetPipelineState(pipelineState.Get());
 
@@ -205,4 +289,12 @@ void Exercise4::renderExercise()
 
     // Debug Draw - Record
     debugDraw->record(getCommandList(), width, height, view, proj);
+}
+
+void Exercise4::setSamplerIndex(UINT index)
+{
+    if (index > 3)
+        return;
+
+    samplerIndex = index;
 }
