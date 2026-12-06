@@ -50,6 +50,11 @@ protected:
 	{
 		return commandList.Get();
 	}
+
+	HWND getWindowHandle() const
+	{
+		return hwnd;
+	}
 	
 	void Flush();
 

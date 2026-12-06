@@ -2,15 +2,18 @@
 
 #include "D3D12Module.h"
 #include "DebugDrawPass.h"
+#include "ModuleEditor.h"
+#include "ModuleCamera.h"
 #include <memory>
 
 class Exercise4 : public D3D12Module
 {
 public:
-    Exercise4(HWND hwnd);
+    Exercise4(HWND hwnd, ModuleCamera* camera);
 
     bool init() override;
     void renderExercise() override;
+    bool cleanUp() override;
 
 private:
 
@@ -33,6 +36,10 @@ private:
     UINT srvDescriptorSize = 0;
 
     UINT samplerIndex = 0;
+    
+    std::unique_ptr<ModuleEditor> editor;
+
+    ModuleCamera* camera = nullptr;
 
 private:
 

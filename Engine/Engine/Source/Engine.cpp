@@ -44,6 +44,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     // TODO: Place code here.
 
+	//!! Initialize global strings!!!
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_ENGINEDX, szWindowClass, MAX_LOADSTRING);
@@ -134,6 +137,13 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    {
       return FALSE;
    }
+   
+   MONITORINFO monitor = {};
+   monitor.cbSize = sizeof(monitor);
+   GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &monitor);
+   RECT rect = monitor.rcMonitor;
+   SetWindowPos(hWnd, nullptr, static_cast<int>(rect.left), static_cast<int>(rect.top), static_cast<int>(rect.left + rect.right), static_cast<int>(rect.top + rect.bottom), SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+   SetWindowPos(hWnd, nullptr, static_cast<int>(rect.left), static_cast<int>(rect.top), static_cast<int>(rect.left + rect.right), static_cast<int>(rect.top + rect.bottom), 0);
 
    app = new Application(__argc, __wargv, hWnd);
 
@@ -145,12 +155,6 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    }
 
    // Set the window to be the size of the monitor
-   MONITORINFO monitor = {};
-   monitor.cbSize = sizeof(monitor);
-   GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &monitor);
-   RECT rect = monitor.rcMonitor;
-   SetWindowPos(hWnd, nullptr, static_cast<int>(rect.left), static_cast<int>(rect.top), static_cast<int>(rect.left + rect.right), static_cast<int>(rect.top + rect.bottom), SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-   SetWindowPos(hWnd, nullptr, static_cast<int>(rect.left), static_cast<int>(rect.top), static_cast<int>(rect.left + rect.right), static_cast<int>(rect.top + rect.bottom), 0);
 
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
@@ -220,11 +224,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         PostQuitMessage(0);
         break;
     case WM_SIZE:
-        if (wParam == SIZE_MINIMIZED) {
-            app->setPaused(true);
-        }
-        else {
-            app->setPaused(false);
+        if (app != nullptr)
+        {
+            if (wParam == SIZE_MINIMIZED) {
+                app->setPaused(true);
+            }
+            else {
+                app->setPaused(false);
+            }
         }
         break;
     case WM_SYSKEYDOWN:

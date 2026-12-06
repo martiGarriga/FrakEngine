@@ -1,12 +1,15 @@
 #pragma once
 
 #include "Globals.h"
+#include "ModuleInput.h"
 
 #include <array>
 #include <vector>
 #include <chrono>
 
 class Module;
+
+class ModuleCamera;
 
 class Application
 {
@@ -22,10 +25,14 @@ public:
     
     float                       getFPS() const { return 1000.0f * float(MAX_FPS_TICKS) / tickSum; }
     float                       getAvgElapsedMs() const { return tickSum / float(MAX_FPS_TICKS); }
+	float                       getDeltaTime() const { return elapsedMilis / 1000.0f; }
     uint64_t                    getElapsedMilis() const { return elapsedMilis; }
 
     bool                        isPaused() const { return paused; }
     bool                        setPaused(bool p) { paused = p; return paused; }
+
+    ModuleInput* getInput() const;
+    ModuleCamera* getCamera() const;
 
 private:
     enum { MAX_FPS_TICKS = 30 };

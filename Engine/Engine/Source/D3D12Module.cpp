@@ -359,18 +359,14 @@ void D3D12Module::WaitForFence(UINT64 fenceValues)
 
 bool D3D12Module::cleanUp()
 {
-	// Clean up Direct3D 12 resources here
+	Flush();
+
 	if (fenceEvent)
 	{
-		if (fenceValue != 0)
-		{
-			HRESULT hr = fence->SetEventOnCompletion(fenceValue, fenceEvent);
-			DWORD waitResult = WaitForSingleObject(fenceEvent, INFINITE);
-		}
-
 		CloseHandle(fenceEvent);
 		fenceEvent = nullptr;
 	}
+
 	return true;
 }
 

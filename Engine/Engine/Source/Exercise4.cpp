@@ -1,8 +1,9 @@
 #include "Globals.h"
 #include "Exercise4.h"
 #include "ReadData.h"
+#include "Application.h"
 
-Exercise4::Exercise4(HWND hwnd) : D3D12Module(hwnd)
+Exercise4::Exercise4(HWND hwnd, ModuleCamera* camera) : D3D12Module(hwnd), camera(camera)
 {
 }
 
@@ -197,6 +198,19 @@ bool Exercise4::init()
     srvDescriptorSize = getDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     D3D12_CPU_DESCRIPTOR_HANDLE srvHandle = srvHeap->GetCPUDescriptorHandleForHeapStart();
 
+    editor = std::make_unique<ModuleEditor>();
+
+    if (!editor->init(
+        getWindowHandle(),
+        getDevice(),
+        getCommandQueue(),
+        DXGI_FORMAT_R8G8B8A8_UNORM,
+        DXGI_FORMAT_D32_FLOAT,
+        2))
+    {
+        return false;
+    }
+
     // Load texture
 
     ComPtr<ID3D12Resource> uploadBuffer;
@@ -207,6 +221,15 @@ bool Exercise4::init()
     {
         return false;
     }
+
+    D3D12_RESOURCE_DESC textureDesc = dogTexture->GetDesc();
+
+    OutputDebugStringA(
+        ("Texture Width: " + std::to_string(textureDesc.Width) +
+            "\nTexture Height: " + std::to_string(textureDesc.Height) +
+            "\nMip Levels: " + std::to_string(textureDesc.MipLevels) +
+            "\n").c_str()
+    );
 
     executeResourceCommands();
 
@@ -227,22 +250,29 @@ bool Exercise4::init()
 
 void Exercise4::renderExercise()
 {
-    setSamplerIndex(3);
+    editor->beginFrame(app->getFPS(), app->getAvgElapsedMs());
+    UINT samplerIndex = static_cast<UINT>(editor->getSamplerMode());
+    //setSamplerIndex(3);
     // Model
     //Matrix model = Matrix::Identity;
     Matrix model = Matrix::CreateTranslation(0.0f, 1.0f, 0.0f);
 
     // View
-    Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
+    Matrix view = camera->getViewMatrix();
 
     // Projection
     UINT width, height;
     getWindowSize(width, height);
+    /*ImGui::Begin("DPI Diagnostic");
+    ImGui::Text("ImGui: 3812 x 2081");
+    ImGui::Text("SwapChain: %u x %u", width, height);
+    ImGui::End();*/
+    if (height > 0)
+    {
+        camera->setAspectRatio(static_cast<float>(width) / static_cast<float>(height));
+    }
 
-    float aspect = float(width) / float(height);
-    float fov = XM_PIDIV4;
-
-    Matrix proj = Matrix::CreatePerspectiveFieldOfView(fov, aspect, 0.1f, 1000.0f);
+    Matrix proj = camera->getProjectionMatrix();
 
     // MVP
     Matrix mvp = (model * view * proj).Transpose();
@@ -282,13 +312,33 @@ void Exercise4::renderExercise()
     getCommandList()->DrawInstanced(6, 1, 0, 0);
 
     // Debug Draw - Grid
-    dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+    if (editor->isGridEnabled())
+    {
+        dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+    }
 
-    // Debug Draw - Axis
-    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+    if (editor->isAxisEnabled())
+    {
+        dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+    }
 
     // Debug Draw - Record
     debugDraw->record(getCommandList(), width, height, view, proj);
+
+    editor->render(getCommandList());
+}
+
+bool Exercise4::cleanUp()
+{
+    Flush();
+
+    if (editor)
+    {
+        editor->cleanUp();
+        editor.reset();
+    }
+
+    return D3D12Module::cleanUp();
 }
 
 void Exercise4::setSamplerIndex(UINT index)

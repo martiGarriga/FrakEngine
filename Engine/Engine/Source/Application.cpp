@@ -5,15 +5,18 @@
 #include "Exercise3.h"
 #include "Exercise4.h"
 #include "ModuleInput.h"
+#include "ModuleCamera.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
-    
-    //modules.push_back(new Exercise2((HWND)hWnd)); 
+    modules.push_back(new ModuleInput((HWND)hWnd));
+
+    modules.push_back(new ModuleCamera(getInput()));
+
+    //modules.push_back(new Exercise2((HWND)hWnd));
     //modules.push_back(new Exercise3((HWND)hWnd));
-    modules.push_back(new Exercise4((HWND)hWnd));
-    modules.push_back(new ModuleInput((HWND)hWnd)); 
+    modules.push_back(new Exercise4((HWND)hWnd, getCamera()));
 }
 
 Application::~Application()
@@ -76,4 +79,34 @@ bool Application::cleanUp()
 		ret = (*it)->cleanUp();
 
 	return ret;
+}
+
+ModuleInput* Application::getInput() const
+{
+    for (Module* module : modules)
+    {
+        ModuleInput* inputModule = dynamic_cast<ModuleInput*>(module);
+
+        if (inputModule != nullptr)
+        {
+            return inputModule;
+        }
+    }
+
+    return nullptr;
+}
+
+ModuleCamera* Application::getCamera() const
+{
+    for (Module* module : modules)
+    {
+        ModuleCamera* cameraModule = dynamic_cast<ModuleCamera*>(module);
+
+        if (cameraModule != nullptr)
+        {
+            return cameraModule;
+        }
+    }
+
+    return nullptr;
 }
