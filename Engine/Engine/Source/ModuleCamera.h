@@ -35,6 +35,14 @@ private:
 
     bool isLooking = false;
 
+    float zoomSpeed;
+    int previousScrollWheelValue;
+
+    Vector3 focusPoint;
+    bool previousFocusKeyDown = false;
+
+    bool isOrbiting = false;
+
 private:
 
     void updateOrientation();

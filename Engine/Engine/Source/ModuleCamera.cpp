@@ -19,6 +19,11 @@ ModuleCamera::ModuleCamera(ModuleInput* input) : input(input)
     mouseSensitivity = 0.1f;
     yaw = -XM_PIDIV2;
     pitch = -XM_PIDIV4;
+
+    zoomSpeed = 1.0f;
+    previousScrollWheelValue = input->getMouseWheel();
+
+    focusPoint = Vector3(0.0f, 1.0f, 0.0f);
 }
 
 void ModuleCamera::update()
@@ -32,6 +37,38 @@ void ModuleCamera::update()
 
     DirectX::Mouse::State mouseState = input->getMouseState();
 
+    bool focusKeyDown = input->isKeyDown(DirectX::Keyboard::F);
+
+    if (focusKeyDown && !previousFocusKeyDown)
+    {
+        Vector3 direction = focusPoint - position;
+
+        if (direction.LengthSquared() > 0.0001f)
+        {
+            direction.Normalize();
+
+            pitch = asinf(direction.y);
+            yaw = atan2f(direction.z, direction.x);
+
+            updateOrientation();
+        }
+    }
+
+    previousFocusKeyDown = focusKeyDown;
+
+    int currentScrollWheelValue = mouseState.scrollWheelValue;
+
+    int wheelDelta = currentScrollWheelValue - previousScrollWheelValue;
+
+    previousScrollWheelValue = currentScrollWheelValue;
+
+    if (wheelDelta != 0)
+    {
+        float wheelSteps = static_cast<float>(wheelDelta) / WHEEL_DELTA;
+
+        position += forward * wheelSteps * zoomSpeed;
+    }   
+
     if (mouseState.rightButton && !isLooking)
     {
         input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
@@ -43,7 +80,7 @@ void ModuleCamera::update()
         input->setMouseVisible(true);
         isLooking = false;
     }
-    else if (isLooking)
+    else if (isLooking && mouseState.positionMode == DirectX::Mouse::MODE_RELATIVE)
     {
         float mouseDeltaX = static_cast<float>(mouseState.x);
         float mouseDeltaY = static_cast<float>(mouseState.y);
@@ -88,17 +125,6 @@ void ModuleCamera::update()
 
     if (input->isKeyDown(DirectX::Keyboard::Q))
         movement -= up;
-
-    bool rightMouseDown = input->isRightMouseButtonDown();
-
-    if (rightMouseDown)
-    {
-        input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
-    }
-    else
-    {
-        input->setMouseMode(DirectX::Mouse::MODE_ABSOLUTE);
-    }
 
     if (movement.LengthSquared() > 0.0f)
     {
