@@ -11,29 +11,8 @@ void ModuleResources::init(ID3D12Device* device,ID3D12GraphicsCommandList* comma
     this->commandList = commandList;
 }
 
-void ModuleResources::CreateUploadBuffer(UINT64 bufferSize,const void* cpuData,UINT64 dataSize,ComPtr<ID3D12Resource>& buffer)
-{
-    D3D12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Buffer(bufferSize);
-    CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_UPLOAD);
-
-    device->CreateCommittedResource(
-        &heapProps,
-        D3D12_HEAP_FLAG_NONE,
-        &desc,
-        D3D12_RESOURCE_STATE_GENERIC_READ,
-        nullptr,
-        IID_PPV_ARGS(&buffer)
-    );
-
-    BYTE* pData = nullptr;
-    CD3DX12_RANGE readRange(0, 0);
-
-    buffer->Map(0, &readRange, reinterpret_cast<void**>(&pData));
-    memcpy(pData, cpuData, dataSize);
-    buffer->Unmap(0, nullptr);
-}
-
-void ModuleResources::CreateDefaultBuffer(UINT64 bufferSize,const void* cpuData,UINT64 dataSize,ComPtr<ID3D12Resource>& buffer)
+void ModuleResources::CreateDefaultBuffer(UINT64 bufferSize,const void* cpuData,
+    UINT64 dataSize,ComPtr<ID3D12Resource>& buffer,ComPtr<ID3D12Resource>& uploadBuffer)
 {
     auto defaultHeap = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
     auto bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(bufferSize);
@@ -48,16 +27,16 @@ void ModuleResources::CreateDefaultBuffer(UINT64 bufferSize,const void* cpuData,
 
     auto uploadHeap = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
     device->CreateCommittedResource(
-        &uploadHeap,D3D12_HEAP_FLAG_NONE,&bufferDesc,D3D12_RESOURCE_STATE_GENERIC_READ,nullptr,IID_PPV_ARGS(&stagingBuffer));
+        &uploadHeap,D3D12_HEAP_FLAG_NONE,&bufferDesc,D3D12_RESOURCE_STATE_GENERIC_READ,nullptr,IID_PPV_ARGS(&uploadBuffer));
 
     BYTE* pData = nullptr;
     CD3DX12_RANGE readRange(0, 0);
 
-    stagingBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pData));
+    uploadBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pData));
     memcpy(pData, cpuData, dataSize);
-    stagingBuffer->Unmap(0, nullptr);
+    uploadBuffer->Unmap(0, nullptr);
 
-    commandList->CopyResource(buffer.Get(), stagingBuffer.Get());
+    commandList->CopyResource(buffer.Get(), uploadBuffer.Get());
 
 }
 
@@ -120,10 +99,8 @@ bool ModuleResources::CreateTextureFromFile(const wchar_t* filePath,ComPtr<ID3D1
     if (FAILED(hrCreate))
         return false;
 
-    // 5. Calculate upload buffer size
     UINT64 uploadBufferSize = GetRequiredIntermediateSize(textureResource.Get(),0,UINT(image.GetImageCount()));
 
-    // 6. Create UPLOAD buffer
     D3D12_RESOURCE_DESC uploadDesc = CD3DX12_RESOURCE_DESC::Buffer(uploadBufferSize);
 
 	CD3DX12_HEAP_PROPERTIES uploadHeapProps(D3D12_HEAP_TYPE_UPLOAD);
@@ -140,7 +117,6 @@ bool ModuleResources::CreateTextureFromFile(const wchar_t* filePath,ComPtr<ID3D1
     if (FAILED(hrUpload))
         return false;
 
-    // 7. Prepare subresources
     std::vector<D3D12_SUBRESOURCE_DATA> subresources;
 
     for (size_t item = 0; item < metaData.arraySize; ++item)
@@ -162,8 +138,6 @@ bool ModuleResources::CreateTextureFromFile(const wchar_t* filePath,ComPtr<ID3D1
         }
     }
 
-    // 8. Upload texture data
-
     UpdateSubresources(
         commandList,
         textureResource.Get(),
@@ -173,9 +147,6 @@ bool ModuleResources::CreateTextureFromFile(const wchar_t* filePath,ComPtr<ID3D1
         static_cast<UINT>(subresources.size()),
         subresources.data()
     );
-
-
-    // 9. Transition texture to PIXEL_SHADER_RESOURCE
 
     auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
         textureResource.Get(),

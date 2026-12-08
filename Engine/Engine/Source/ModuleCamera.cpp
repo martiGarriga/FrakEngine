@@ -29,6 +29,7 @@ ModuleCamera::ModuleCamera(ModuleInput* input) : input(input)
 void ModuleCamera::update()
 {
     float deltaTime = app->getDeltaTime();
+
     bool fastMovement =
         input->isKeyDown(DirectX::Keyboard::LeftShift) ||
         input->isKeyDown(DirectX::Keyboard::RightShift);
@@ -37,6 +38,34 @@ void ModuleCamera::update()
 
     DirectX::Mouse::State mouseState = input->getMouseState();
 
+    updateFocus();
+    updateZoom(mouseState);
+    updateMouseControl(mouseState);
+
+    input->endInputFrame();
+
+    updateMovement(deltaTime, fastMovement);
+}
+
+Matrix ModuleCamera::getViewMatrix() const
+{
+    Matrix cameraWorld = Matrix::CreateWorld(position, forward, up);
+
+    return cameraWorld.Invert();
+}
+
+Matrix ModuleCamera::getProjectionMatrix() const
+{
+    return Matrix::CreatePerspectiveFieldOfView(fov,aspectRatio,nearPlane,farPlane);
+}
+
+void ModuleCamera::setAspectRatio(float aspectRatio)
+{
+    this->aspectRatio = aspectRatio;
+}
+
+void ModuleCamera::updateFocus()
+{
     bool focusKeyDown = input->isKeyDown(DirectX::Keyboard::F);
 
     if (focusKeyDown && !previousFocusKeyDown)
@@ -55,7 +84,10 @@ void ModuleCamera::update()
     }
 
     previousFocusKeyDown = focusKeyDown;
+}
 
+void ModuleCamera::updateZoom(const DirectX::Mouse::State& mouseState)
+{
     int currentScrollWheelValue = mouseState.scrollWheelValue;
 
     int wheelDelta = currentScrollWheelValue - previousScrollWheelValue;
@@ -67,9 +99,14 @@ void ModuleCamera::update()
         float wheelSteps = static_cast<float>(wheelDelta) / WHEEL_DELTA;
 
         position += forward * wheelSteps * zoomSpeed;
-    }   
+    }
+}
 
-    bool altDown = input->isKeyDown(DirectX::Keyboard::LeftAlt) || input->isKeyDown(DirectX::Keyboard::RightAlt);
+void ModuleCamera::updateMouseControl(const DirectX::Mouse::State& mouseState)
+{
+    bool altDown =
+        input->isKeyDown(DirectX::Keyboard::LeftAlt) ||
+        input->isKeyDown(DirectX::Keyboard::RightAlt);
 
     bool wantsOrbit = mouseState.leftButton && altDown;
     bool wantsLook = mouseState.rightButton;
@@ -78,18 +115,21 @@ void ModuleCamera::update()
     {
         isLooking = true;
         isOrbiting = false;
+
         input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
     }
     else if (wantsOrbit && !isOrbiting)
     {
         isOrbiting = true;
         isLooking = false;
+
         input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
     }
     else if (!wantsLook && !wantsOrbit && (isLooking || isOrbiting))
     {
         isLooking = false;
         isOrbiting = false;
+
         input->setMouseMode(DirectX::Mouse::MODE_ABSOLUTE);
         input->setMouseVisible(true);
     }
@@ -101,12 +141,7 @@ void ModuleCamera::update()
         yaw += XMConvertToRadians(mouseDeltaX * mouseSensitivity);
         pitch -= XMConvertToRadians(mouseDeltaY * mouseSensitivity);
 
-        if (pitch > XM_PIDIV2 - 0.01f)
-            pitch = XM_PIDIV2 - 0.01f;
-
-        if (pitch < -XM_PIDIV2 + 0.01f)
-            pitch = -XM_PIDIV2 + 0.01f;
-
+        clampPitch();
         updateOrientation();
     }
     else if (isOrbiting && mouseState.positionMode == DirectX::Mouse::MODE_RELATIVE)
@@ -119,26 +154,21 @@ void ModuleCamera::update()
         yaw += XMConvertToRadians(mouseDeltaX * mouseSensitivity);
         pitch -= XMConvertToRadians(mouseDeltaY * mouseSensitivity);
 
-        if (pitch > XM_PIDIV2 - 0.01f)
-            pitch = XM_PIDIV2 - 0.01f;
-
-        if (pitch < -XM_PIDIV2 + 0.01f)
-            pitch = -XM_PIDIV2 + 0.01f;
-
+        clampPitch();
         updateOrientation();
 
         position = focusPoint - forward * orbitDistance;
     }
+}
 
-    input->endInputFrame();
-
+void ModuleCamera::updateMovement(float deltaTime, bool fastMovement)
+{
     Vector3 horizontalForward = forward;
     horizontalForward.y = 0.0f;
     horizontalForward.Normalize();
 
     Vector3 right = horizontalForward.Cross(up);
 
-	// Movement
     Vector3 movement = Vector3::Zero;
 
     if (input->isKeyDown(DirectX::Keyboard::W))
@@ -169,21 +199,13 @@ void ModuleCamera::update()
     }
 }
 
-Matrix ModuleCamera::getViewMatrix() const
+void ModuleCamera::clampPitch()
 {
-    Matrix cameraWorld = Matrix::CreateWorld(position, forward, up);
+    if (pitch > XM_PIDIV2 - 0.01f)
+        pitch = XM_PIDIV2 - 0.01f;
 
-    return cameraWorld.Invert();
-}
-
-Matrix ModuleCamera::getProjectionMatrix() const
-{
-    return Matrix::CreatePerspectiveFieldOfView(fov,aspectRatio,nearPlane,farPlane);
-}
-
-void ModuleCamera::setAspectRatio(float aspectRatio)
-{
-    this->aspectRatio = aspectRatio;
+    if (pitch < -XM_PIDIV2 + 0.01f)
+        pitch = -XM_PIDIV2 + 0.01f;
 }
 
 void ModuleCamera::updateOrientation()

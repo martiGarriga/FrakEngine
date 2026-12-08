@@ -148,8 +148,6 @@ void ModuleEditor::cleanUp()
     srvHeap.Reset();
 }
 
-
-
 void ModuleEditor::allocateSrv(
     ImGui_ImplDX12_InitInfo* info,
     D3D12_CPU_DESCRIPTOR_HANDLE* outCpuHandle,

@@ -20,14 +20,11 @@ bool Exercise2::init()
 
     beginResourceCommands();
 
-    getResources().CreateDefaultBuffer(
-        sizeof(vertices),
-        vertices,
-        sizeof(vertices),
-        vertexBuffer
-    );
+    getResources().CreateDefaultBuffer(sizeof(vertices),vertices,sizeof(vertices),vertexBuffer,vertexBufferUpload);
 
     executeResourceCommands();
+
+    vertexBufferUpload.Reset();
 
     vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
 

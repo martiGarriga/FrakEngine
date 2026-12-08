@@ -24,6 +24,7 @@ private:
     };
 
     ComPtr<ID3D12Resource> vertexBuffer;
+    ComPtr<ID3D12Resource> vertexBufferUpload;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView;
 
     ComPtr<ID3D12RootSignature> rootSignature;
@@ -42,6 +43,16 @@ private:
     ModuleCamera* camera = nullptr;
 
 private:
+
+	//Initialization
+    void CreateVertexBuffer();
+    void CreateRootSignature();
+    bool CreatePipelineState();
+    bool createSRVHeap();
+    bool CreateEditor();
+    bool CreateTexture();
+    void CalculateMVP(Matrix& mvp, Matrix& view,Matrix& proj,UINT& width,UINT& height);
+    void RenderTexturedQuad(const Matrix& mvp);
 
     void setSamplerIndex(UINT index);
 };
