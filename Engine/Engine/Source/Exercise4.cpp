@@ -56,7 +56,7 @@ void Exercise4::CalculateMVP(Matrix& mvp,Matrix& view,Matrix& proj,UINT& width,U
 void Exercise4::renderExercise()
 {
     editor->beginFrame(app->getFPS(), app->getAvgElapsedMs());
-    UINT samplerIndex = static_cast<UINT>(editor->getSamplerMode());
+    samplerIndex = static_cast<UINT>(editor->getSamplerMode());
     //setSamplerIndex(3);
     // Model
     //Matrix model = Matrix::Identity;

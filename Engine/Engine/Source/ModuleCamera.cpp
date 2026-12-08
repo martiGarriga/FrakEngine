@@ -23,7 +23,7 @@ ModuleCamera::ModuleCamera(ModuleInput* input) : input(input)
     zoomSpeed = 1.0f;
     previousScrollWheelValue = input->getMouseWheel();
 
-    focusPoint = Vector3(0.0f, 1.0f, 0.0f);
+    focusPoint = Vector3(0.0f, 0.0f, 0.0f);
 }
 
 void ModuleCamera::update()
