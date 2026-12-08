@@ -116,6 +116,7 @@ private:
 	bool CreateDepthStencil();
 	bool CreateCommandObjects();
 	bool CreateSynchronization();
+	bool ResizeSwapChainIfNeeded();
 
 	// Rendering
 	void BeginRender();

@@ -338,6 +338,7 @@ bool D3D12Module::CreateSynchronization()
 		return false;
 	}
 
+#if defined(_DEBUG)
 	// CREATING INFOQUEUE FOR DEBUGGING
 	ComPtr<ID3D12InfoQueue> infoQueue;
 
@@ -364,6 +365,102 @@ bool D3D12Module::CreateSynchronization()
 		D3D12_MESSAGE_SEVERITY_WARNING,
 		TRUE
 	);
+
+#endif
+
+	return true;
+}
+
+bool D3D12Module::ResizeSwapChainIfNeeded()
+{
+	//GETTING CURRENT WINDOW DIMENSIONS
+	RECT clientRect = {};
+
+	if (!GetClientRect(hwnd, &clientRect))
+	{
+		LOG("Failed to get client rect.");
+		return false;
+	}
+
+	UINT width = clientRect.right - clientRect.left;
+	UINT height = clientRect.bottom - clientRect.top;
+
+	LOG("Window size: %u x %u", width, height);
+
+	//IGNORING MINIMIZED WINDOW
+	if (width == 0 || height == 0)
+		return true;
+
+	//GETTING CURRENT SWAP CHAIN DIMENSIONS
+	DXGI_SWAP_CHAIN_DESC swapChainDesc = {};
+
+	HRESULT hrDesc = swapChain->GetDesc(&swapChainDesc);
+
+	if (FAILED(hrDesc))
+	{
+		LOG("Failed to get swap chain description.");
+		return false;
+	}
+
+	//CHECKING IF RESIZE IS NECESSARY
+	if (width == swapChainDesc.BufferDesc.Width &&
+		height == swapChainDesc.BufferDesc.Height)
+	{
+		return true;
+	}
+
+	//WAITING FOR GPU
+	Flush();
+
+	//RELEASING OLD RESOURCES
+	for (UINT i = 0; i < bufferCount; ++i)
+	{
+		backBuffers[i].Reset();
+	}
+
+	depthBuffer.Reset();
+	rtvHeap.Reset();
+	dsvHeap.Reset();
+
+	//RESIZING SWAP CHAIN
+	HRESULT hrResize = swapChain->ResizeBuffers(
+		bufferCount,
+		width,
+		height,
+		DXGI_FORMAT_R8G8B8A8_UNORM,
+		0
+	);
+
+	if (FAILED(hrResize))
+	{
+		LOG("Failed to resize swap chain. HRESULT: 0x%08X",
+			static_cast<unsigned int>(hrResize));
+
+		return false;
+	}
+
+	//OBTAINING NEW BACK BUFFERS
+	for (UINT i = 0; i < bufferCount; ++i)
+	{
+		HRESULT hrBuffer = swapChain->GetBuffer(
+			i,
+			IID_PPV_ARGS(&backBuffers[i])
+		);
+
+		if (FAILED(hrBuffer))
+		{
+			LOG("Failed to get resized back buffer %d.", i);
+			return false;
+		}
+	}
+
+	//RECREATING RENDER TARGET VIEWS
+	if (!CreateRenderTargetViews())
+		return false;
+
+	//RECREATING DEPTH STENCIL
+	if (!CreateDepthStencil())
+		return false;
 
 	return true;
 }
@@ -409,17 +506,6 @@ void D3D12Module::preRender()
 	currentIndex = swapChain->GetCurrentBackBufferIndex();
 	WaitForFence(_fenceValues[currentIndex]);
 	commandAllocators[currentIndex]->Reset();
-}
-
-
-
-void D3D12Module::render()
-{
-	BeginRender();
-
-	renderExercise();
-	
-	EndRender();
 }
 
 void D3D12Module::BeginRender()
@@ -536,6 +622,25 @@ void D3D12Module::EndRender()
 		LOG("HRESULT: 0x%08X", hrPresent);
 		return;
 	}
+}
+
+void D3D12Module::render()
+{
+	if (!ResizeSwapChainIfNeeded())
+		return;
+
+	UINT width = 0;
+	UINT height = 0;
+	getWindowSize(width, height);
+
+	if (width == 0 || height == 0)
+		return;
+
+	BeginRender();
+
+	renderExercise();
+
+	EndRender();
 }
 
 void D3D12Module::postRender()
