@@ -69,16 +69,29 @@ void ModuleCamera::update()
         position += forward * wheelSteps * zoomSpeed;
     }   
 
-    if (mouseState.rightButton && !isLooking)
+    bool altDown = input->isKeyDown(DirectX::Keyboard::LeftAlt) || input->isKeyDown(DirectX::Keyboard::RightAlt);
+
+    bool wantsOrbit = mouseState.leftButton && altDown;
+    bool wantsLook = mouseState.rightButton;
+
+    if (wantsLook && !isLooking)
     {
-        input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
         isLooking = true;
+        isOrbiting = false;
+        input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
     }
-    else if (!mouseState.rightButton && isLooking)
+    else if (wantsOrbit && !isOrbiting)
     {
+        isOrbiting = true;
+        isLooking = false;
+        input->setMouseMode(DirectX::Mouse::MODE_RELATIVE);
+    }
+    else if (!wantsLook && !wantsOrbit && (isLooking || isOrbiting))
+    {
+        isLooking = false;
+        isOrbiting = false;
         input->setMouseMode(DirectX::Mouse::MODE_ABSOLUTE);
         input->setMouseVisible(true);
-        isLooking = false;
     }
     else if (isLooking && mouseState.positionMode == DirectX::Mouse::MODE_RELATIVE)
     {
@@ -95,6 +108,26 @@ void ModuleCamera::update()
             pitch = -XM_PIDIV2 + 0.01f;
 
         updateOrientation();
+    }
+    else if (isOrbiting && mouseState.positionMode == DirectX::Mouse::MODE_RELATIVE)
+    {
+        float orbitDistance = (focusPoint - position).Length();
+
+        float mouseDeltaX = static_cast<float>(mouseState.x);
+        float mouseDeltaY = static_cast<float>(mouseState.y);
+
+        yaw += XMConvertToRadians(mouseDeltaX * mouseSensitivity);
+        pitch -= XMConvertToRadians(mouseDeltaY * mouseSensitivity);
+
+        if (pitch > XM_PIDIV2 - 0.01f)
+            pitch = XM_PIDIV2 - 0.01f;
+
+        if (pitch < -XM_PIDIV2 + 0.01f)
+            pitch = -XM_PIDIV2 + 0.01f;
+
+        updateOrientation();
+
+        position = focusPoint - forward * orbitDistance;
     }
 
     input->endInputFrame();
